@@ -1,110 +1,45 @@
-import { Elysia, t } from "elysia";
+import { Elysia } from 'elysia';
 
-interface SessionUser {
+type DemoUser = {
   id: string;
-  role: "buyer" | "admin";
-}
-
-const DEMO_SESSIONS: Record<string, SessionUser> = {
-  "buyer-token": { id: "user_buyer_01", role: "buyer" },
-  "admin-token": { id: "user_admin_01", role: "admin" },
+  role: 'buyer' | 'admin';
 };
 
-const ErrorResponseSchema = t.Object({
-  error: t.Object({
-    code: t.String(),
-    message: t.String(),
-  }),
-});
+const demoSessions = new Map<string, DemoUser>([
+  ['week7-test-buyer', { id: 'buyer-01', role: 'buyer' }],
+  ['week7-test-admin', { id: 'admin-01', role: 'admin' }]
+]);
 
-export const authDemoRoutes = new Elysia({ prefix: "/api/v1/week7/demo" })
-  .derive(({ cookie }) => {
-    const token = cookie?.demo_session?.value;
-    const currentUser: SessionUser | null =
-      typeof token === "string" ? (DEMO_SESSIONS[token] ?? null) : null;
+export const authDemoRoutes = new Elysia({ name: 'week7-auth-demo' })
+  .derive(({ cookie: { demo_session } }) => {
+    const sessionId = demo_session?.value;
+    const currentUser =
+      typeof sessionId === 'string'
+        ? demoSessions.get(sessionId) ?? null
+        : null;
+
     return { currentUser };
   })
-  .get(
-    "/resources",
-    ({ currentUser, set }) => {
-      if (!currentUser) {
-        set.status = 401;
-        return {
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Valid demo_session cookie is required.",
-          },
-        };
-      }
+  .get('/api/v1/week7/demo/product', ({ currentUser, status }) => {
+    if (!currentUser) {
+      return status(401, { error: { code: 'UNAUTHENTICATED' } });
+    }
 
-      return {
-        data: [
-          { id: "res-1", name: "Public Catalog Summary" },
-          { id: "res-2", name: "Member Order History" },
-        ],
-        viewer: currentUser,
-      };
-    },
-    {
-      response: {
-        200: t.Object({
-          data: t.Array(
-            t.Object({
-              id: t.String(),
-              name: t.String(),
-            }),
-          ),
-          viewer: t.Object({
-            id: t.String(),
-            role: t.Union([t.Literal("buyer"), t.Literal("admin")]),
-          }),
-        }),
-        401: ErrorResponseSchema,
-      },
-    },
-  )
-  .get(
-    "/admin/audit",
-    ({ currentUser, set }) => {
-      if (!currentUser) {
-        set.status = 401;
-        return {
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Valid demo_session cookie is required.",
-          },
-        };
-      }
+    return {
+      data: [
+        { id: 'notebook', name: 'สมุดบันทึก', priceSatang: 12900, available: true },
+        { id: 'pen', name: 'ปากกาสีน้ำเงิน', priceSatang: 2500, available: false },
+      ]
+    };
+  })
+  .get('/api/v1/week7/demo/admin/audit', ({ currentUser, status }) => {
+    if (!currentUser) {
+      return status(401, { error: { code: 'UNAUTHENTICATED' } });
+    }
 
-      if (currentUser.role !== "admin") {
-        set.status = 403;
-        return {
-          error: {
-            code: "FORBIDDEN",
-            message: "Admin role is required to access audit logs.",
-          },
-        };
-      }
+    if (currentUser.role !== 'admin') {
+      return status(403, { error: { code: 'FORBIDDEN' } });
+    }
 
-      return {
-        allowed: true as const,
-        actor: {
-          id: currentUser.id,
-          role: "admin" as const,
-        },
-      };
-    },
-    {
-      response: {
-        200: t.Object({
-          allowed: t.Literal(true),
-          actor: t.Object({
-            id: t.String(),
-            role: t.Literal("admin"),
-          }),
-        }),
-        401: ErrorResponseSchema,
-        403: ErrorResponseSchema,
-      },
-    },
-  );
+    return { data: { allowed: true } };
+  });
