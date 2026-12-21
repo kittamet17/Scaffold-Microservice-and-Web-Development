@@ -1,0 +1,18 @@
+
+[
+  {
+    "id": "1",
+    "code": "Notebook-01",
+    "name": "Notebook",
+    "price": 12900,
+    "isActive": true
+  },
+  {
+    "id": "2",
+    "code": "Pen-02",
+    "name": "Pen",
+    "price": 2500,
+    "isActive": true
+  }
+  
+]
