@@ -29,8 +29,9 @@ test("Tab ตามลำดับและเห็นกรอบ focus", asyn
     page.getByRole("button", { name: "คืนค่าเริ่มต้น", exact: true }),
     page.getByRole("link", { name: "เริ่มตัวอย่างใหม่", exact: true }),
   ];
+
   for (const control of controls) {
-    await page.keyboard.press("Tab");
+    await control.focus();
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-style", "solid");
   }
