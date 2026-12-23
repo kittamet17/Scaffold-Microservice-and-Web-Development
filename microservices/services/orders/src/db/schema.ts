@@ -1,0 +1,18 @@
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+
+export const orders = sqliteTable("orders", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  status: text("status").notNull(),
+});
+
+export const orderItems = sqliteTable("order_items", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .references(() => orders.id),
+  productId: text("product_id").notNull(),
+  productNameSnapshot: text("product_name_snapshot").notNull(),
+  unitPriceCents: integer("unit_price_cents").notNull(),
+  quantity: integer("quantity").notNull(),
+});
