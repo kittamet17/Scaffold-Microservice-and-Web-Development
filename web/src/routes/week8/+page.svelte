@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { mockCatalog } from '../../lib/week8/mockCatalog';
+	import { createWeek8Order } from '../../lib/api/week9OrdersClient';
 
 	type OrderSummary = {
 		orderId: string;
@@ -44,41 +45,30 @@
 
 		status = 'submitting';
 
-		try {
-			const response = await fetch('/api/week8/orders', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ productId, quantity })
-			});
+		const result = await createWeek8Order({ productId, quantity });
 
-			if (response.status === 201) {
-				const data: OrderSummary = await response.json();
-				orderSummary = data;
-				status = 'success';
-				return;
-			}
-
-			if (response.status === 422) {
-				const err = await response.json().catch(() => null);
-				errorMessage =
-					err?.error ?? 'ข้อมูลสินค้าหรือจำนวนไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง';
-				status = 'error';
-				return;
-			}
-
-			if (response.status >= 500) {
-				errorMessage = 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ (500) กรุณาลองใหม่อีกครั้ง';
-				status = 'error';
-				return;
-			}
-
-			errorMessage = `เกิดข้อผิดพลาด (HTTP ${response.status}) กรุณาลองใหม่อีกครั้ง`;
-			status = 'error';
-		} catch {
-			errorMessage =
-				'เชื่อมต่อไม่สำเร็จ (network error) กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่';
-			status = 'error';
+		if (result.ok) {
+			orderSummary = result.data as OrderSummary;
+			status = 'success';
+			return;
 		}
+
+		if (result.kind === 'http') {
+			if (result.status === 422) {
+				errorMessage =
+					result.message || 'ข้อมูลสินค้าหรือจำนวนไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง';
+			} else if (result.status >= 500) {
+				errorMessage = 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ (500) กรุณาลองใหม่อีกครั้ง';
+			} else {
+				errorMessage = `เกิดข้อผิดพลาด (HTTP ${result.status}) กรุณาลองใหม่อีกครั้ง`;
+			}
+			status = 'error';
+			return;
+		}
+
+		errorMessage =
+			'เชื่อมต่อไม่สำเร็จ (network error) กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่';
+		status = 'error';
 	}
 </script>
 
