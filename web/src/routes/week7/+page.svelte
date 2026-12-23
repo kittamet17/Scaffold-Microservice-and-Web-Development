@@ -28,6 +28,7 @@
         <li>
           <strong>{resource.name}</strong>
           <span>{resource.code}</span>
+          <span>{resource.priceStang}</span>
           <span>{resource.isActive ? 'พร้อมใช้งาน' : 'ปิดใช้งาน'}</span>
         </li>
       {/each}

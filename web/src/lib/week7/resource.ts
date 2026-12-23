@@ -2,7 +2,7 @@ export type Resource = {
   id: string;
   code: string;
   name: string;
-  price: number;
+  priceStang: number;
   isActive: boolean;
 };
 
@@ -14,7 +14,7 @@ function isResource(value: unknown): value is Resource {
     typeof row.id === 'string' &&
     typeof row.code === 'string' &&
     typeof row.name === 'string' &&
-    typeof row.price === 'number' &&
+    typeof row.priceStang === 'number' &&
     typeof row.isActive === 'boolean'
   );
 }
